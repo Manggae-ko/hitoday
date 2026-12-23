@@ -216,10 +216,26 @@ const viewOf = (schedule, today = '2026-10-30') => buildScheduleView([{ code: 'A
 test('schedule view marks weekends', () => {
   const { days, rows } = viewOf([]);
   assert.equal(days.length, 14);
-  assert.deepEqual(days[0], { date: '2026-10-30', label: '10/30', dow: '금', weekend: false, isToday: true });
+  assert.deepEqual(days[0], { date: '2026-10-30', label: '10/30', dow: '금', weekend: false, holiday: null, isToday: true });
   assert.deepEqual(days.filter((d) => d.weekend).map((d) => d.date), ['2026-10-31', '2026-11-01', '2026-11-07', '2026-11-08']);
   assert.equal(days.filter((d) => d.isToday).length, 1);
   assert.deepEqual(rows[0].cells, Array(14).fill(null));
+});
+
+test('schedule view names public holidays, including substitute holidays', () => {
+  const { days } = viewOf([], '2026-12-23');
+  assert.equal(days.find((d) => d.date === '2026-12-25').holiday, '성탄절');
+  assert.equal(days.find((d) => d.date === '2027-01-01').holiday, '신정');
+  assert.equal(days.find((d) => d.date === '2026-12-24').holiday, null);
+  assert.equal(viewOf([], '2027-02-09').days[0].holiday, '대체공휴일(설날)');
+});
+
+test('holiday table keys are real calendar dates', () => {
+  const { HOLIDAYS } = require('../shared/holidays');
+  for (const date of Object.keys(HOLIDAYS)) {
+    assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10), date);
+  }
 });
 
 test('schedule view uses status priority', () => {

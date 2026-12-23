@@ -3,6 +3,7 @@
 // electron 을 require 하지 않는 순수 모듈(app.test·snapshot 공용).
 
 const { STATUS_LABELS, STATUS_PRIORITY } = require('../../shared/protocol');
+const { holidayName } = require('../../shared/holidays');
 
 const VIEW_DAYS = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -17,11 +18,13 @@ function dayAfter(today, n) {
   const [year, month, day] = today.split('-').map(Number);
   const date = new Date(Date.UTC(year, month - 1, day) + n * DAY_MS);
   const weekday = date.getUTCDay();
+  const iso = date.toISOString().slice(0, 10);
   return {
-    date: date.toISOString().slice(0, 10),
+    date: iso,
     label: `${date.getUTCMonth() + 1}/${date.getUTCDate()}`,
     dow: DOW[weekday],
     weekend: weekday === 0 || weekday === 6,
+    holiday: holidayName(iso), // 공휴일 이름 또는 null
     isToday: n === 0,
   };
 }

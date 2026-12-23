@@ -405,6 +405,7 @@ input[type="date"], select { color-scheme: light dark; }
 .sched-table td { min-width: 30px; height: 36px; }
 .sched-table th.is-weekend,
 .sched-table td.is-weekend-cell { background: var(--paper-sunk); }
+.sched-table th.is-holiday .day-num { color: var(--warn); font-weight: 700; }
 .sched-table th[aria-current="date"],
 .sched-table td.is-today { box-shadow: inset 2px 0 0 var(--accent), inset -2px 0 0 var(--accent); }
 .sched-table th[aria-current="date"] { box-shadow: inset 2px 2px 0 var(--accent), inset -2px 0 0 var(--accent); font-weight: 700; }

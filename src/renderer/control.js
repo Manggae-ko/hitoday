@@ -264,15 +264,18 @@ function renderScheduleTable(view, members) {
   if (!view) return;
   const corner = node('td', 'corner'); // 모서리 칸: scope 없는 td
   el.schedHead.replaceChildren(corner, ...view.days.map((day) => {
-    const th = node('th', day.weekend ? 'is-weekend' : '');
+    // 공휴일은 주말처럼 칠하고 날짜를 강조, 마우스를 올리면 이름
+    const th = node('th', [day.weekend || day.holiday ? 'is-weekend' : '', day.holiday ? 'is-holiday' : ''].join(' ').trim());
     th.scope = 'col';
     th.dataset.date = day.date;
+    if (day.holiday) th.title = day.holiday;
     if (day.isToday) th.setAttribute('aria-current', 'date');
     const num = node('span', 'day-num', day.label.split('/')[1]);
     const dow = node('span', 'day-dow', day.dow);
     num.setAttribute('aria-hidden', 'true');
     dow.setAttribute('aria-hidden', 'true');
-    th.append(num, dow, node('span', 'sr-only', `${day.label} ${day.dow}요일${day.isToday ? ' 오늘' : ''}`));
+    const spoken = `${day.label} ${day.dow}요일${day.holiday ? ` ${day.holiday}` : ''}${day.isToday ? ' 오늘' : ''}`;
+    th.append(num, dow, node('span', 'sr-only', spoken));
     return th;
   }));
   const byCode = Object.fromEntries(members.map((m) => [m.code, m]));
@@ -287,8 +290,8 @@ function renderScheduleTable(view, members) {
     who.append(name);
     th.append(who);
     tr.append(th, ...row.cells.map((cell, i) => {
-      const { weekend, isToday } = view.days[i];
-      const td = node('td', [weekend ? 'is-weekend-cell' : '', isToday ? 'is-today' : ''].join(' ').trim());
+      const { weekend, holiday, isToday } = view.days[i];
+      const td = node('td', [weekend || holiday ? 'is-weekend-cell' : '', isToday ? 'is-today' : ''].join(' ').trim());
       if (!cell) return td;
       td.dataset.kind = cell.kind;
       td.title = cell.full;

@@ -10,6 +10,7 @@ const { createOverlayWindow, createControlWindow } = require('./windows');
 const { createTray } = require('./tray');
 const { startUpdater } = require('./updater');
 const { createPresence } = require('./presence');
+const { markUnread } = require('./unread');
 
 // Hides every character and bubble at once (and shows them again).
 const HIDE_SHORTCUT = 'CommandOrControl+Shift+.';
@@ -85,6 +86,8 @@ let transport = null;
 let presence = null;
 let hidden = false;
 let tray = null;
+// 안 읽은 메시지를 보낸 사람 code (이름표 빨간 점)
+let unread = new Set();
 
 /** The hide shortcut / tray item: every character and bubble disappears, or comes back. */
 function setHidden(value) {
@@ -152,6 +155,15 @@ function toOverlay(channel, payload) {
   if (overlay && !overlay.isDestroyed()) overlay.webContents.send(channel, payload);
 }
 
+function setUnread(next) {
+  if (next === unread) return;
+  unread = next;
+  toOverlay('chat:unread', { codes: [...unread] });
+}
+
+const clearUnread = () => { if (unread.size > 0) setUnread(new Set()); };
+const isReadingChat = () => Boolean(control && !control.isDestroyed() && control.isVisible() && control.isFocused());
+
 function rememberRoom(roomCode) {
   if (state.profile.room === roomCode) return;
   state.profile = withRoom(state.profile, roomCode);
@@ -159,7 +171,7 @@ function rememberRoom(roomCode) {
 }
 
 const toChatLine = (line) => ({
-  mine: line.from === state.profile.code, from: line.from, name: line.fromName, message: line.message,
+  mine: line.from === state.profile.code, from: line.from, name: line.fromName, message: line.message, at: line.at,
 });
 
 // Who's on screen: everyone in my room, or just me when I'm not in one.
@@ -179,6 +191,7 @@ function sendOwnAvatar() {
 
 function handleServerMessage(msg) {
   if (msg.type === 'room') {
+    if (!state.room || state.room.code !== msg.room) clearUnread(); // 다른 방이면 점 초기화
     rememberRoom(msg.room);
     // 저장 대기 중이 아니면 서버에 있는 내 일정이 기준
     const me = msg.members.find((m) => m.code === state.profile.code);
@@ -194,9 +207,11 @@ function handleServerMessage(msg) {
     pushState({ schedulePending: false, scheduleMessage: SCHEDULE_SAVED });
   } else if (msg.type === 'said') {
     toOverlay('member:says', { from: msg.from, message: msg.message });
+    setUnread(markUnread(unread, msg.from, { me: state.profile.code, reading: isReadingChat() }));
     pushState({ chat: [...state.chat, toChatLine(msg)].slice(-ROOM_HISTORY), notice: '' });
   } else if (msg.type === 'left-room') {
     rememberRoom('');
+    clearUnread();
     pushState({ room: null, chat: [], scheduleKnown: nextScheduleKnown(state.scheduleKnown, msg, state.profile.code) });
     showMembers();
   } else if (msg.type === 'moved') {
@@ -213,6 +228,7 @@ function handleServerMessage(msg) {
     saveProfile(app.getPath('userData'), state.profile);
     if (state.schedulePending) failSchedule(msg.reason);
     state.scheduleKnown = nextScheduleKnown(state.scheduleKnown, { type: 'new-identity' }, state.profile.code);
+    clearUnread();
     pushState({ room: null, chat: [], notice: '다른 기기에서 쓰던 코드라 새 코드를 만들었어요. 방에 다시 들어가 주세요.' });
     transport.connect(state.profile.serverUrl);
   } else if (msg.type === 'error' && state.schedulePending) {
@@ -249,7 +265,10 @@ function handleGame(msg) {
 }
 
 function openControl() {
-  if (!control || control.isDestroyed()) control = createControlWindow();
+  if (!control || control.isDestroyed()) {
+    control = createControlWindow();
+    control.on('focus', clearUnread); // 대화창을 열면 읽음
+  }
   control.show();
   control.focus();
 }
@@ -260,7 +279,10 @@ function registerIpc() {
   ipcMain.on('overlay:set-ignore', (_e, ignore) => {
     overlay.setIgnoreMouseEvents(Boolean(ignore), { forward: true });
   });
-  ipcMain.handle('overlay:ready', () => showMembers());
+  ipcMain.handle('overlay:ready', () => {
+    showMembers();
+    toOverlay('chat:unread', { codes: [...unread] });
+  });
   ipcMain.on('overlay:open-control', openControl);
 
   ipcMain.handle('control:get-state', publicState);

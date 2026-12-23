@@ -147,6 +147,16 @@ function renderMembers(members, myCode) {
   }));
 }
 
+// 보낸 시각: 오늘이면 "14:32", 다른 날이면 "12/22 14:32" (이 PC 시간대 기준)
+function chatTime(at) {
+  if (!at) return '';
+  const date = new Date(at);
+  const hm = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  const today = new Date();
+  const sameDay = date.toDateString() === today.toDateString();
+  return sameDay ? hm : `${date.getMonth() + 1}/${date.getDate()} ${hm}`;
+}
+
 function renderChat(chat, membersByCode) {
   const key = JSON.stringify(chat) + Object.keys(membersByCode).length;
   if (key === shownChat) return;
@@ -160,6 +170,8 @@ function renderChat(chat, membersByCode) {
     const li = node('li', line.mine ? 'chat-line mine' : 'chat-line');
     const body = node('div', 'body');
     body.append(node('span', 'who', line.name), node('span', 'text', line.message));
+    const time = chatTime(line.at);
+    if (time) body.append(node('time', 'time', time));
     if (!line.mine) li.append(sprite(membersByCode[line.from] || { character: 'ghost', color: 0 }));
     li.append(body);
     return li;

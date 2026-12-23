@@ -17,6 +17,7 @@ const RESTING_KINDS = ['leave', 'trip', 'half-am', 'half-pm'];
 const stage = document.getElementById('stage');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const actors = new Map(); // member code -> { character, chain, bubbleTimer, index }
+let unreadCodes = new Set(); // 안 읽은 메시지를 보낸 사람 code
 let lineup = []; // member codes, me first
 let hasLinedUp = false;
 
@@ -198,6 +199,7 @@ function updateLineup({ me, members }) {
   });
 
   lineup = ordered.map((m) => m.code);
+  showUnread(); // 새로 들어온 캐릭터에도 점 반영
   hasLinedUp = true;
 }
 
@@ -345,11 +347,22 @@ function memberMoved({ code, x }) {
   perform(actor, () => walk(actor.character, targetX(actor, lineup.length)));
 }
 
+/** 안 읽은 메시지를 보낸 사람 이름표에 빨간 점 */
+function showUnread() {
+  actors.forEach((actor, code) => actor.character.root.classList.toggle('has-unread', unreadCodes.has(code)));
+}
+
+function chatUnread({ codes }) {
+  unreadCodes = new Set(Array.isArray(codes) ? codes : []);
+  showUnread();
+}
+
 const DIRECTIONS = {
   'room:members': updateLineup,
   'member:says': memberSays,
   'member:moved': memberMoved,
   game: (msg) => games.handle(msg),
+  'chat:unread': chatUnread,
 };
 
 // --- click-through --------------------------------------------------------

@@ -294,3 +294,14 @@ test('scheduleKnown turns true only after a room snapshot with me in it', () => 
   assert.equal(nextScheduleKnown(known, { type: 'status' }, me), false); // 재접속 직후
   assert.equal(nextScheduleKnown(known, { type: 'new-identity' }, me), false);
 });
+
+test('unread dots: others only, not while reading, one per sender', () => {
+  const { markUnread } = require('../src/main/unread');
+  const empty = new Set();
+  const me = 'AAAAAA';
+  const once = markUnread(empty, 'BBBBBB', { me, reading: false });
+  assert.deepEqual([...once], ['BBBBBB']);
+  assert.equal(markUnread(once, 'BBBBBB', { me, reading: false }), once, 'same sender twice: unchanged');
+  assert.equal(markUnread(empty, me, { me, reading: false }), empty, 'my own message: no dot');
+  assert.equal(markUnread(empty, 'BBBBBB', { me, reading: true }), empty, 'chat window focused: no dot');
+});

@@ -78,11 +78,11 @@ const roomState = {
   connected: true,
   notice: '',
   chat: [
-    { mine: false, from: 'BBQ234', name: '민지', message: '오늘 회식 몇 시야?' },
-    { mine: true, from: ME, name: ME_NAME, message: '7시래' },
-    { mine: false, from: 'HR5522', name: '하린', message: '나 좀 늦을 듯 ㅠ' },
-    { mine: false, from: 'FX0001', name: '태오', message: '나도 늦음 ㅋㅋ 먼저 시켜' },
-    { mine: true, from: ME, name: ME_NAME, message: '오케 자리 맡아둘게' },
+    { mine: false, from: 'BBQ234', name: '민지', message: '오늘 회식 몇 시야?', at: Date.now() - 26 * 60e3 },
+    { mine: true, from: ME, name: ME_NAME, message: '7시래', at: Date.now() - 25 * 60e3 },
+    { mine: false, from: 'HR5522', name: '하린', message: '나 좀 늦을 듯 ㅠ', at: Date.now() - 9 * 60e3 },
+    { mine: false, from: 'FX0001', name: '태오', message: '나도 늦음 ㅋㅋ 먼저 시켜', at: Date.now() - 8 * 60e3 },
+    { mine: true, from: ME, name: ME_NAME, message: '오케 자리 맡아둘게', at: Date.now() - 2 * 60e3 },
   ],
 };
 let controlState = roomState;
@@ -173,6 +173,7 @@ app.whenReady().then(async () => {
   await wait(300);
   overlay.webContents.send('member:says', { from: 'BBQ234', message: '오늘 회식 몇 시야?' });
   overlay.webContents.send('member:says', { from: ME, message: '7시래' });
+  overlay.webContents.send('chat:unread', { codes: ['BBQ234', 'HR5522'] }); // 안 읽은 메시지 빨간 점
   await wait(600);
   await checkStrip(overlay);
   await save(overlay, 'room-strip.png');

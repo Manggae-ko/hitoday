@@ -1,7 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 // Stage directions the main process may send to the overlay.
-const COMMANDS = ['room:members', 'member:says', 'member:moved', 'game'];
+const COMMANDS = ['room:members', 'member:says', 'member:moved', 'game', 'chat:unread'];
 const MOVES = ['rock', 'paper', 'scissors', 'tap'];
 
 contextBridge.exposeInMainWorld('hitoday', {

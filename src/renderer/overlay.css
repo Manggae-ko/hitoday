@@ -80,6 +80,18 @@ body {
   border-radius: 999px;
 }
 .is-me .tag { background: #ffd2bd; }
+/* 안 읽은 메시지: 이름 왼쪽 빨간 점 (대화창을 열면 사라짐) */
+.has-unread .tag::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  vertical-align: 1px;
+  border-radius: 50%;
+  background: #e5383b;
+}
+.is-asleep.has-unread .tag { opacity: 1; } /* 꺼진 사람이 남긴 메시지도 점은 또렷하게 */
 /* My own character can be dragged along the bottom of the screen. */
 .is-me { cursor: grab; touch-action: none; }
 .is-me:active { cursor: grabbing; }

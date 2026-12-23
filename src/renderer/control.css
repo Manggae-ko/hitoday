@@ -272,6 +272,7 @@ input[type="date"], select { color-scheme: light dark; }
   border: var(--border);
   border-radius: 12px 12px 12px 3px;
 }
+.chat-line .time { font-size: 10px; color: var(--ink-soft); }
 .chat-line.mine { grid-template-columns: 1fr; }
 .chat-line.mine .body { justify-items: end; }
 .chat-line.mine .who { display: none; }
